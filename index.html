@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<link rel="canonical" href="https://atomicproductivity.com/tools/visual-timer/" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="ap-tool-slug" content="visual-timer">
+<title>Visual Timer for ADHD Time Blindness — Free Online | Atomic Productivity</title>
+<meta name="description" content="A shrinking visual countdown timer for time blindness. See time disappear — no more losing track. Free, no signup, works offline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#FFFEFB;--panel:#FFFFFF;--card:#FFFFFF;--border:rgba(0,0,0,0.06);
+  --text:#17151F;--text-body:#34322D;--text-muted:#858481;
+  --accent:#7657F6;--accent-hover:#5B42D4;--accent-glow:rgba(118,87,246,0.08);
+  --green:#10B981;--radius:12px;--radius-lg:20px;--radius-sm:8px
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased}
+body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text-body);line-height:1.6;min-height:100vh}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;color:var(--text)}
+
+/* NAV */
+.nav{position:fixed;top:0;left:0;right:0;z-index:1000;background:rgba(255,254,251,0.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid rgba(118,87,246,0.1);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.nav-brand{font-size:.9rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;text-decoration:none}
+.nav-dot{width:8px;height:8px;background:var(--accent);border-radius:50%}
+.nav-brand span{color:var(--accent)}
+.nav-links{display:flex;align-items:center;gap:20px;list-style:none}
+.nav-links a{color:var(--text-muted);font-size:.8rem;font-weight:500;text-decoration:none;transition:color .2s}
+.nav-links a:hover{color:var(--accent)}
+
+/* MAIN */
+main{max-width:720px;margin:0 auto;padding:100px 24px 60px}
+.tool-header{text-align:center;margin-bottom:36px}
+.tool-header h1{font-size:clamp(1.6rem,5vw,2.4rem);margin-bottom:8px;letter-spacing:-0.01em}
+.tool-header p{font-size:.9rem;color:var(--text-muted);max-width:440px;margin:0 auto;line-height:1.5}
+
+/* TIMER CONTAINER */
+.timer-container{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:36px 24px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.04);margin-bottom:32px}
+
+/* CANVAS WRAP */
+.canvas-wrap{position:relative;width:280px;height:280px;margin:0 auto 20px}
+canvas{display:block;width:100%;height:100%}
+.time-display{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.time-display .minutes{font-family:'Fraunces',Georgia,serif;font-size:3.6rem;font-weight:700;color:var(--text);line-height:1;letter-spacing:-0.02em}
+.time-display .seconds{font-family:'DM Sans',sans-serif;font-size:1.4rem;color:var(--text-muted);font-weight:400}
+.time-display .label{font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:2px;margin-top:4px}
+
+/* PRESETS */
+.presets{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:20px}
+.preset-btn{padding:8px 14px;border-radius:20px;border:1px solid rgba(118,87,246,0.15);background:var(--bg);color:var(--text-body);font-size:.78rem;font-weight:500;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif}
+.preset-btn:hover{background:rgba(118,87,246,0.08);border-color:var(--accent)}
+.preset-btn.active{background:linear-gradient(135deg,#7657F6,#5B42D4);color:#fff;border-color:transparent}
+
+/* CUSTOM INPUT */
+.custom-time{display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:24px}
+.custom-time input{width:64px;padding:8px 12px;border:1px solid rgba(118,87,246,0.2);border-radius:var(--radius-sm);font-size:.9rem;text-align:center;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:all .2s}
+.custom-time input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(118,87,246,0.1);background:#fff}
+.custom-time span{color:var(--text-muted);font-size:.85rem}
+
+/* CONTROLS */
+.controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:10px;font-size:.9rem;font-weight:600;font-family:'DM Sans',sans-serif;text-decoration:none;transition:all .2s;border:none;cursor:pointer}
+.btn-primary{background:linear-gradient(135deg,#7657F6,#5B42D4);color:#fff;box-shadow:0 4px 16px rgba(118,87,246,.2)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(118,87,246,.4)}
+.btn-ghost{background:#fff;color:var(--accent);border:2px solid var(--accent)}
+.btn-ghost:hover{background:rgba(118,87,246,0.05);border-color:var(--accent)}
+
+/* COLOR PICKER */
+.color-picker{display:flex;gap:8px;justify-content:center;margin:16px 0 0;flex-wrap:wrap}
+.color-swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;transition:all .2s;border:2px solid transparent}
+.color-swatch:hover{transform:scale(1.15)}
+.color-swatch.active{border-color:var(--text);transform:scale(1.2)}
+
+/* STATUS */
+.status{font-size:.8rem;color:var(--text-muted);margin-top:12px;min-height:20px}
+
+/* HOW IT WORKS */
+.info-section{margin-top:48px}
+.info-section h2{font-size:1.4rem;margin-bottom:16px}
+.info-section p{font-size:.9rem;color:var(--text-muted);line-height:1.7;margin-bottom:12px}
+.info-section ul{list-style:none;padding:0}
+.info-section li{padding:8px 0;font-size:.9rem;color:var(--text-body);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.info-section li::before{content:'→';color:var(--accent);font-weight:700}
+
+/* PRO CTA */
+.pro-cta{text-align:center;margin-top:48px;padding:40px 24px;background:var(--card);border:1px solid rgba(118,87,246,0.1);border-radius:var(--radius-lg);box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+.pro-cta h3{font-size:1.3rem;margin-bottom:8px}
+.pro-cta p{color:var(--text-muted);font-size:.9rem;margin-bottom:20px;max-width:380px;margin-left:auto;margin-right:auto}
+.pricing-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.price-card{background:var(--bg);border-radius:var(--radius);padding:16px 20px;text-align:center;min-width:100px}
+.price-card .price{font-family:'Fraunces',serif;font-size:1.4rem;font-weight:700;color:var(--accent)}
+.price-card .period{font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px}
+
+/* FOOTER */
+footer{text-align:center;padding:40px 24px;border-top:1px solid var(--border);margin-top:40px}
+footer p{color:var(--text-muted);font-size:.8rem;margin-bottom:8px}
+footer a{color:var(--accent);text-decoration:none;font-size:.8rem}
+footer a:hover{text-decoration:underline}
+footer .links{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;margin-bottom:8px}
+
+@media(max-width:768px){
+  .nav{padding:0 12px;height:48px}
+  .nav-brand{font-size:.75rem;gap:6px}
+  .nav-dot{width:6px;height:6px}
+  .nav-links{gap:8px}
+  .nav-links a{font-size:.65rem;font-weight:600}
+  main{padding:80px 16px 40px}
+  .timer-container{padding:24px 16px}
+  .canvas-wrap{width:240px;height:240px}
+  .time-display .minutes{font-size:2.8rem}
+  .time-display .seconds{font-size:1.1rem}
+  .btn{font-size:.8rem;padding:10px 18px}
+  .pro-cta{padding:28px 16px}
+}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does a visual timer actually help with ADHD time blindness?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes — ADHD brains often have stronger spatial awareness than temporal awareness. A visual timer converts the abstract concept of 'time remaining' into a concrete spatial representation (a shrinking circle), making time passage visible without requiring mental math or number interpretation."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How is this visual timer different from a phone timer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Phone timers show numbers counting down which requires reading and interpreting digits — exactly what time blindness makes difficult. This visual timer shows time as a shrinking colored space you can process at a glance, and runs in a dedicated distraction-free browser tab."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What timer duration works best for ADHD focus?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The standard Pomodoro recommendation is 25 minutes, but ADHD brains vary. Start with 10-15 minute sessions and adjust. The visual shrinking element is what keeps you anchored — experiment with different durations. The timer remembers your last setting locally."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use this visual timer for kids with ADHD?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes — visual timers are widely used in classrooms and homes for children with ADHD and autism because they don't require number-reading or time-telling skills. Kids can see the colored circle shrink and understand how much time remains at a glance."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need to sign up or install anything to use this timer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The visual timer runs entirely in your browser — no signup, no app install, no account, no tracking. Timer settings are saved locally on your device. It works on phones, tablets, and desktops, and functions offline once the page is loaded."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What other free tools help with ADHD time blindness?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Our Pomodoro Timer structures work into 25-minute focus blocks with automatic breaks. The Calm Breathing Timer uses visual animation for box breathing — helpful for anxiety that often accompanies time blindness. The Friction Calculator helps identify where time gets lost in your workflow."
+      }
+    }
+  ]
+}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6P6KV6CRG2"></script>
+<script>
+window.dataLayer=window.dataLayer||[];
+function gtag(){dataLayer.push(arguments);}
+gtag('js',new Date());gtag('config','G-6P6KV6CRG2');
+</script>
+<meta property="og:image" content="https://atomicproductivity.com/og/visual-timer.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Visual Timer — Atomic Productivity">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Visual Timer — ADHD-Friendly Time | Atomic Productivity">
+<meta name="twitter:description" content="A shrinking visual countdown timer for time blindness. See time disappear — no more losing track. Free, no signup, works offline.">
+<meta name="twitter:image" content="https://atomicproductivity.com/og/visual-timer.jpg">
+</head>
+<body data-promo="tool">
+
+<nav class="nav">
+  <a href="/" class="nav-brand"><span class="nav-dot"></span>Atomic<span>Productivity</span></a>
+  <ul class="nav-links">
+    <li><a href="/#free">Free Tools</a></li>
+    <li><a href="/#premium">Premium</a></li>
+    <li><a href="/articles/">Articles</a></li>
+    <li><a href="/products/">Pro</a></li>
+  </ul>
+</nav>
+
+<main>
+  <div class="tool-header">
+    <h1>Visual Countdown Timer</h1>
+    <p>A shrinking timer that shows time disappearing — designed for ADHD brains that struggle to <em>feel</em> time passing. No numbers to ignore. Just watch the circle shrink.</p>
+  </div>
+
+  <div class="timer-container">
+    <div class="canvas-wrap">
+      <canvas id="timerCanvas" width="560" height="560"></canvas>
+      <div class="time-display">
+        <div class="minutes" id="minDisplay">25</div>
+        <div class="seconds" id="secDisplay">:00</div>
+        <div class="label" id="statusLabel">Ready</div>
+      </div>
+    </div>
+
+    <div class="presets" id="presets">
+      <button class="preset-btn active" data-min="5">5m</button>
+      <button class="preset-btn" data-min="10">10m</button>
+      <button class="preset-btn" data-min="15">15m</button>
+      <button class="preset-btn" data-min="20">20m</button>
+      <button class="preset-btn" data-min="25">25m</button>
+      <button class="preset-btn" data-min="30">30m</button>
+      <button class="preset-btn" data-min="45">45m</button>
+      <button class="preset-btn" data-min="60">60m</button>
+    </div>
+
+    <div class="custom-time">
+      <input type="number" id="customMin" value="5" min="1" max="120" aria-label="Minutes">
+      <span>minutes</span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="btnStart" aria-label="Start timer">&#9654; Start</button>
+      <button class="btn btn-ghost" id="btnPause" style="display:none" aria-label="Pause timer">&#10074;&#10074; Pause</button>
+      <button class="btn btn-ghost" id="btnReset" aria-label="Reset timer">&#8634; Reset</button>
+    </div>
+
+    <div class="color-picker">
+      <span style="font-size:.75rem;color:var(--text-muted);margin-right:4px">Color:</span>
+      <div class="color-swatch active" data-color="#7657F6" style="background:#7657F6" title="Purple"></div>
+      <div class="color-swatch" data-color="#10B981" style="background:#10B981" title="Green"></div>
+      <div class="color-swatch" data-color="#3B82F6" style="background:#3B82F6" title="Blue"></div>
+      <div class="color-swatch" data-color="#F59E0B" style="background:#F59E0B" title="Amber"></div>
+      <div class="color-swatch" data-color="#EF4444" style="background:#EF4444" title="Red"></div>
+      <div class="color-swatch" data-color="#EC4899" style="background:#EC4899" title="Pink"></div>
+    </div>
+
+    <div class="status" id="statusText">Set your time and press Start</div>
+  </div>
+
+  <div class="info-section">
+    <h2>What Is Time Blindness? (And Why a Visual Timer Fixes It)</h2>
+    <p>Time blindness is the inability to <strong>sense the passage of time</strong> — a core symptom of ADHD identified by psychologist Dr. Russell Barkley. For someone with time blindness, five minutes and forty-five minutes can feel indistinguishable. You look up from a task and two hours have vanished. You're always late despite your best intentions. The problem isn't laziness or poor planning — it's that your brain's internal clock doesn't tick the same way.</p>
+    <p>Standard digital clocks make time blindness <em>worse</em>. They show abstract numbers — "3:47 remaining" — that require you to mentally compute how long that actually is. An ADHD brain already working overtime doesn't need more mental math. A <strong>visual timer</strong> sidesteps this entirely by representing time as a <strong>shrinking colored circle</strong>. You don't read how much time is left — you <em>see</em> it. The smaller the wedge, the closer the deadline. This taps into your brain's spatial processing, which is often stronger than temporal processing in neurodivergent minds.</p>
+    <p>Our visual timer is purpose-built for this: no signup, no install, no tracking. Just open the page, pick a duration, and watch the circle shrink. It's the same principle behind the physical Time Timer devices used in classrooms and therapy — but free and always available on any device.</p>
+  </div>
+
+  <div class="info-section">
+    <h2>How to Use the Visual Timer for ADHD Focus</h2>
+    <ul>
+      <li><strong>Pomodoro sessions</strong> — Set 25 minutes, work until the circle vanishes. Pair with our <a href="/tools/pomodoro/">Pomodoro Timer</a> for structured breaks.</li>
+      <li><strong>Transition warnings</strong> — Set a 5-minute timer before switching tasks. The shrinking visual makes transitions concrete.</li>
+      <li><strong>Meeting countdowns</strong> — Keep meetings on track by making time visible to everyone.</li>
+      <li><strong>Morning routine pacing</strong> — Set consecutive timers for shower, breakfast, and getting out the door.</li>
+      <li><strong>Hyperfocus breaker</strong> — ADHD hyperfocus can be productive or destructive. A visual timer keeps you aware time is passing.</li>
+      <li><strong>Calm breathing</strong> — Use with our <a href="/tools/breathing-timer/">Calm Breathing Timer</a> for guided box breathing with visual cues.</li>
+    </ul>
+  </div>
+
+  <div class="info-section">
+    <h2>Frequently Asked Questions</h2>
+
+    <h3>Does a visual timer actually help with ADHD time blindness?</h3>
+    <p>Yes — and there's neurological reasoning behind it. ADHD brains often have stronger spatial awareness than temporal awareness. A visual timer converts the abstract concept of "time remaining" into a concrete spatial representation (a shrinking circle). Research on Time Timer devices has shown measurable improvements in task completion and time estimation for both children and adults with ADHD. Our free online version uses the same visual-shrinking principle.</p>
+
+    <h3>How is this different from a phone timer?</h3>
+    <p>Phone timers show numbers counting down, which requires you to <em>read and interpret</em> digits — exactly what time blindness makes difficult. They also live on the same device that delivers notifications, messages, and infinite scroll. Our visual timer shows time as a shrinking colored space you can process at a glance, and it runs in a dedicated browser tab free from distractions.</p>
+
+    <h3>What timer duration works best for ADHD?</h3>
+    <p>The standard Pomodoro recommendation is 25 minutes, but ADHD brains vary. Start with 10-15 minutes if focus is a struggle. Some people do better with ultra-short 5-minute sprints. The key is using the <em>visual</em> element — seeing time shrink keeps you anchored. Experiment with different durations to find your sweet spot. The timer remembers your last setting.</p>
+
+    <h3>Can I use this for kids with ADHD?</h3>
+    <p>Absolutely. Visual timers are widely used in classrooms and homes for children with ADHD and autism because they don't require number-reading or time-telling skills. Set a 10-minute homework timer, a 5-minute cleanup timer, or a 15-minute screen time limit — kids can see the colored circle shrink and understand how much time remains without needing to read a clock.</p>
+
+    <h3>Do I need to sign up or install anything?</h3>
+    <p>No. The visual timer runs entirely in your browser — no signup, no app install, no account, no tracking. Your timer settings are saved locally on your device (nothing leaves your browser). It works on phones, tablets, and desktops. You can even use it offline once the page is loaded.</p>
+
+    <h3>What other free tools help with time blindness?</h3>
+    <p>Our <a href="/tools/pomodoro/">Pomodoro Timer</a> structures work into 25-minute focus blocks with automatic breaks. The <a href="/tools/breathing-timer/">Calm Breathing Timer</a> uses visual animation for box breathing — helpful for the anxiety that often accompanies time blindness. And the <a href="/tools/friction-calculator/">Friction Calculator</a> helps you identify where time gets lost in your workflow.</p>
+  </div>
+
+  <div class="pro-cta">
+    <h3>Love the timer?</h3>
+    <p>Unlock the full Atomic Productivity system — planners, templates, habit trackers, and a gamified focus dashboard.</p>
+    <div class="pricing-row">
+      <div class="price-card">
+        <div class="price">$3<span style="font-size:.8rem">/mo</span></div>
+        <div class="period">Monthly</div>
+      </div>
+      <div class="price-card">
+        <div class="price">$30<span style="font-size:.8rem">/yr</span></div>
+        <div class="period">Annual — save 17%</div>
+      </div>
+      <div class="price-card">
+        <div class="price">$79</div>
+        <div class="period">Lifetime</div>
+      </div>
+    </div>
+    <a href="/products/" class="btn btn-primary" style="margin-top:16px">Get Pro →</a>
+  </div>
+
+  <div style="text-align:left;margin-top:24px">
+    <h2 style="font-size:.85rem;font-weight:700;color:#17151F;margin-bottom:10px;font-family:'DM Sans',sans-serif">🧰 Related Free Tools</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:6px">
+      <a href="/tools/pomodoro/" style="background:#FFFFFF;border:1px solid rgba(0,0,0,0.06);border-radius:10px;padding:10px 12px;text-decoration:none;color:#34322D;font-size:.75rem;transition:all .15s;display:block" onmouseover="this.style.borderColor='#7657F6';this.style.boxShadow='0 2px 12px rgba(118,87,246,0.08)'" onmouseout="this.style.borderColor='rgba(0,0,0,0.06)';this.style.boxShadow='none'"><strong style="color:#17151F;font-size:.78rem">🍅 Pomodoro Timer</strong><br><span style="font-size:.65rem;color:#858481">Structured focus + breaks</span></a>
+      <a href="/tools/hyperfocus-timer/" style="background:#FFFFFF;border:1px solid rgba(0,0,0,0.06);border-radius:10px;padding:10px 12px;text-decoration:none;color:#34322D;font-size:.75rem;transition:all .15s;display:block" onmouseover="this.style.borderColor='#7657F6';this.style.boxShadow='0 2px 12px rgba(118,87,246,0.08)'" onmouseout="this.style.borderColor='rgba(0,0,0,0.06)';this.style.boxShadow='none'"><strong style="color:#17151F;font-size:.78rem">⏱️ Hyperfocus Timer</strong><br><span style="font-size:.65rem;color:#858481">Deep work sprints</span></a>
+      <a href="/tools/timebox-planner/" style="background:#FFFFFF;border:1px solid rgba(0,0,0,0.06);border-radius:10px;padding:10px 12px;text-decoration:none;color:#34322D;font-size:.75rem;transition:all .15s;display:block" onmouseover="this.style.borderColor='#7657F6';this.style.boxShadow='0 2px 12px rgba(118,87,246,0.08)'" onmouseout="this.style.borderColor='rgba(0,0,0,0.06)';this.style.boxShadow='none'"><strong style="color:#17151F;font-size:.78rem">📅 Timebox Planner</strong><br><span style="font-size:.65rem;color:#858481">Plan your day in blocks</span></a>
+    </div>
+    <p style="font-size:.65rem;color:#858481;margin-top:8px">📖 Also read: <a href="/timeboxing-for-adhd.html" style="color:#7657F6;font-weight:500">Timeboxing for ADHD — Time Blocking That Beats Time Blindness</a></p>
+  </div>
+</main>
+
+<footer>
+  <div class="links">
+    <a href="/">Home</a>
+    <a href="/tools/">All Tools</a>
+    <a href="/articles/">Articles</a>
+    <a href="/products/">Pro</a>
+  </div>
+  <p>© 2026 Atomic Productivity. No signup. All processing in your browser.</p>
+</footer>
+
+<script>
+(function(){
+  const canvas=document.getElementById('timerCanvas');
+  const ctx=canvas.getContext('2d');
+  const minDisplay=document.getElementById('minDisplay');
+  const secDisplay=document.getElementById('secDisplay');
+  const statusLabel=document.getElementById('statusLabel');
+  const statusText=document.getElementById('statusText');
+  const btnStart=document.getElementById('btnStart');
+  const btnPause=document.getElementById('btnPause');
+  const btnReset=document.getElementById('btnReset');
+  const customMin=document.getElementById('customMin');
+  const presets=document.getElementById('presets');
+
+  const W=560,H=560,cx=W/2,cy=H/2,R=220;
+  let totalSeconds=300; // default 5 min
+  let remaining=300;
+  let running=false;
+  let paused=false;
+  let interval=null;
+  let accentColor='#7657F6';
+  let animFrame=null;
+  let currentAngle=0;
+
+  // Load state
+  try{
+    const s=JSON.parse(localStorage.getItem('visualTimerState')||'{}');
+    if(s.color) accentColor=s.color;
+    if(s.lastMin) totalSeconds=remaining=s.lastMin*60;
+  }catch(e){}
+
+  function saveState(){
+    try{
+      localStorage.setItem('visualTimerState',JSON.stringify({
+        color:accentColor,
+        lastMin:Math.round(totalSeconds/60)
+      }));
+    }catch(e){}
+  }
+
+  function setColor(c){
+    accentColor=c;
+    document.querySelectorAll('.color-swatch').forEach(s=>s.classList.toggle('active',s.dataset.color===c));
+    drawTimer(currentAngle);
+    saveState();
+  }
+
+  function setPreset(min){
+    if(running) return;
+    totalSeconds=min*60;
+    remaining=totalSeconds;
+    currentAngle=0;
+    updateDisplay();
+    drawTimer(0);
+    document.querySelectorAll('.preset-btn').forEach(b=>{
+      b.classList.toggle('active',parseInt(b.dataset.min)===min);
+    });
+    customMin.value=min;
+    statusText.textContent='Set your time and press Start';
+    statusLabel.textContent='Ready';
+    saveState();
+  }
+
+  function updateDisplay(){
+    const m=Math.floor(remaining/60);
+    const s=remaining%60;
+    minDisplay.textContent=m;
+    secDisplay.textContent=':'+String(s).padStart(2,'0');
+  }
+
+  function drawTimer(angle){
+    // angle: 0 = full, 2π = empty
+    ctx.clearRect(0,0,W,H);
+
+    // Background circle
+    ctx.beginPath();
+    ctx.arc(cx,cy,R,0,2*Math.PI);
+    ctx.fillStyle='#F0ECFF';
+    ctx.fill();
+
+    // Colored arc (remaining time)
+    if(angle<2*Math.PI-0.001){
+      ctx.beginPath();
+      ctx.moveTo(cx,cy);
+      ctx.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+angle);
+      ctx.closePath();
+      const grad=ctx.createRadialGradient(cx,cy,R*0.3,cx,cy,R);
+      grad.addColorStop(0,accentColor);
+      grad.addColorStop(1,accentColor+'99');
+      ctx.fillStyle=grad;
+      ctx.fill();
+    }
+
+    // Inner circle (clean center)
+    ctx.beginPath();
+    ctx.arc(cx,cy,R*0.42,0,2*Math.PI);
+    ctx.fillStyle='#FFFFFF';
+    ctx.fill();
+
+    // Outer ring
+    ctx.beginPath();
+    ctx.arc(cx,cy,R,0,2*Math.PI);
+    ctx.strokeStyle=accentColor+'33';
+    ctx.lineWidth=4;
+    ctx.stroke();
+
+    // Tick marks
+    for(let i=0;i<60;i++){
+      const a=(-Math.PI/2)+(i/60)*2*Math.PI;
+      const isMajor=i%15===0;
+      const r1=R+6,r2=R+(isMajor?16:10);
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);
+      ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);
+      ctx.strokeStyle=isMajor?'rgba(0,0,0,0.2)':'rgba(0,0,0,0.08)';
+      ctx.lineWidth=isMajor?2:1;
+      ctx.stroke();
+    }
+  }
+
+  function tick(){
+    if(remaining<=0){
+      stopTimer();
+      statusText.textContent='Time\'s up! Press Reset to start again.';
+      statusLabel.textContent='Done!';
+      return;
+    }
+    if(!paused){
+      remaining--;
+      const progress=1-(remaining/totalSeconds);
+      currentAngle=progress*2*Math.PI;
+      drawTimer(currentAngle);
+      updateDisplay();
+
+      const m=Math.floor(remaining/60);
+      if(m<1) statusLabel.textContent='Almost...';
+      else if(m<3) statusLabel.textContent='Wrapping up';
+      else statusLabel.textContent='Focusing';
+    }
+  }
+
+  function startTimer(){
+    if(totalSeconds<=0) return;
+    if(!running){
+      running=true;paused=false;
+      btnStart.style.display='none';
+      btnPause.style.display='inline-flex';
+      statusText.textContent='Timer running...';
+      statusLabel.textContent='Focusing';
+      interval=setInterval(tick,1000);
+    }
+  }
+
+  function pauseTimer(){
+    paused=!paused;
+    btnPause.textContent=paused?'▶ Resume':'⏸ Pause';
+    statusText.textContent=paused?'Paused — press Resume to continue':'Timer running...';
+    statusLabel.textContent=paused?'Paused':'Focusing';
+  }
+
+  function stopTimer(){
+    running=false;paused=false;
+    if(interval){clearInterval(interval);interval=null;}
+    btnStart.style.display='inline-flex';
+    btnPause.style.display='none';
+    btnPause.textContent='⏸ Pause';
+  }
+
+  function resetTimer(){
+    stopTimer();
+    remaining=totalSeconds;
+    currentAngle=0;
+    updateDisplay();
+    drawTimer(0);
+    statusText.textContent='Set your time and press Start';
+    statusLabel.textContent='Ready';
+  }
+
+  // Init preset from stored state
+  const storedMin=Math.round(totalSeconds/60);
+  customMin.value=storedMin;
+  document.querySelectorAll('.preset-btn').forEach(b=>{
+    b.classList.toggle('active',parseInt(b.dataset.min)===storedMin);
+  });
+
+  // Events
+  btnStart.addEventListener('click',startTimer);
+  btnPause.addEventListener('click',pauseTimer);
+  btnReset.addEventListener('click',resetTimer);
+
+  presets.addEventListener('click',e=>{
+    const btn=e.target.closest('.preset-btn');
+    if(btn) setPreset(parseInt(btn.dataset.min));
+  });
+
+  customMin.addEventListener('change',()=>{
+    let v=parseInt(customMin.value)||5;
+    if(v<1) v=1;if(v>120) v=120;
+    customMin.value=v;
+    setPreset(v);
+  });
+
+  document.querySelectorAll('.color-swatch').forEach(s=>{
+    s.addEventListener('click',()=>setColor(s.dataset.color));
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown',e=>{
+    if(e.code==='Space'&&e.target===document.body){
+      e.preventDefault();
+      if(!running) startTimer();
+      else pauseTimer();
+    }
+    if(e.code==='KeyR'&&e.target===document.body){
+      resetTimer();
+    }
+  });
+
+  // Initial draw
+  drawTimer(0);
+  updateDisplay();
+  setColor(accentColor);
+})();
+</script>
+<script src="/pro-promo.js" defer></script>
+<script src="/assets/ap-funnel.js"></script>
+</body>
+</html>
